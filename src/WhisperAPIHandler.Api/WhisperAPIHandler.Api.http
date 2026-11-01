@@ -1,0 +1,11 @@
+@WhisperAPIHandler.Api_HostAddress = http://127.0.0.1:5080
+
+GET {{WhisperAPIHandler.Api_HostAddress}}/health
+Accept: application/json
+
+###
+
+POST {{WhisperAPIHandler.Api_HostAddress}}/api/transcriptions?language=auto
+Content-Type: audio/ogg
+
+< ./voice.ogg
