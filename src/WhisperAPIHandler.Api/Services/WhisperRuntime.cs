@@ -41,6 +41,7 @@ public sealed partial class WhisperRuntime(WhisperSettings settings, ILogger<Whi
         }
 
         var language = NormalizeLanguage(requestedLanguage ?? settings.Language);
+        logger.LogInformation("Transcription started: requestedLanguage={RequestedLanguage}, effectiveLanguage={Language}, samples={SampleCount}, durationSeconds={DurationSeconds:F2}, backend={Backend}", requestedLanguage, language, samples.Length, (double)samples.Length / 16000, backend);
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -51,7 +52,10 @@ public sealed partial class WhisperRuntime(WhisperSettings settings, ILogger<Whi
                 (text, _) = await ProcessAsync(samples, language, cancellationToken);
             }
 
-            return new TranscriptionResponse(text, language == "auto" ? detected ?? "unknown" : language, (double)samples.Length / 16000, backend);
+            var resultLanguage = language == "auto" ? detected ?? "unknown" : language;
+            var result = new TranscriptionResponse(text, resultLanguage, (double)samples.Length / 16000, backend);
+            logger.LogInformation("Transcription completed: language={Language}, detectedLanguage={DetectedLanguage}, textLength={TextLength}, text={Text}", resultLanguage, detected, text.Length, text);
+            return result;
         }
         finally
         {
