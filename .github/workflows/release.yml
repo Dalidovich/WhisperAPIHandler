@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $project = 'src/WhisperAPIHandler.Api/WhisperAPIHandler.Api.csproj'
+          $publishDir = Join-Path $env:RUNNER_TEMP 'publish/WhisperAPIHandler'
+          dotnet publish $project `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=false `
+            -p:IncludeAllContentForSelfExtract=false `
+            -p:DebugType=None -p:DebugSymbols=false `
+            -o $publishDir
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+
+          $buildRuntimes = 'src/WhisperAPIHandler.Api/bin/Release/net9.0/win-x64/runtimes'
+          $stagedRuntimes = Join-Path $publishDir 'runtimes'
+          if (Test-Path $stagedRuntimes) { Remove-Item $stagedRuntimes -Recurse -Force }
+          foreach ($relative in 'win-x64', 'vulkan/win-x64', 'cuda12/win-x64') {
+            $source = Join-Path $buildRuntimes $relative
+            if (-not (Test-Path $source -PathType Container)) { throw "Whisper native runtime was not produced: $source" }
+            $target = Join-Path $stagedRuntimes $relative
+            New-Item -ItemType Directory -Path $target -Force | Out-Null
+            Copy-Item (Join-Path $source '*') $target -Recurse -Force
+          }
+
+          Remove-Item (Join-Path $publishDir 'appsettings.Development.json') -Force -ErrorAction SilentlyContinue
+
+          $samplesDir = Join-Path $publishDir 'samples'
+          New-Item -ItemType Directory -Path $samplesDir -Force | Out-Null
+          Copy-Item 'samples/test-audio.ogg' (Join-Path $samplesDir 'test-audio.ogg') -Force
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "$env:RUNNER_TEMP/publish/WhisperAPIHandler/*" -DestinationPath "$env:RUNNER_TEMP/WhisperAPIHandler-win-x64.zip" -Force
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: WhisperAPIHandler v1.0.${{ github.run_number }}
+          files: ${{ runner.temp }}/WhisperAPIHandler-win-x64.zip
+          make_latest: true
+          target_commitish: ${{ github.sha }}
