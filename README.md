@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/icon.png" alt="WhisperAPIHandler icon" width="128">
+</p>
+
 # WhisperAPIHandler
 
 Локальный ASP.NET Core API для распознавания речи через Whisper.net. Один экземпляр сервиса загружает одну модель `ggml-large-v3-turbo` и последовательно обрабатывает аудио от нескольких приложений.
