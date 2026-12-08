@@ -275,7 +275,7 @@ public sealed partial class WhisperRuntime(WhisperSettings settings, ILogger<Whi
         return language == "ru" ? "ru" : "en";
     }
 
-    private static string NormalizeLanguage(string language)
+    public static string NormalizeLanguage(string language)
     {
         var normalized = language.Trim().ToLowerInvariant();
         return normalized is "auto" or "ru" or "en" ? normalized : throw new ArgumentException("Language must be 'auto', 'ru', or 'en'.");

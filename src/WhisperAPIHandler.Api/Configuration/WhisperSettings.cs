@@ -7,4 +7,5 @@ public sealed class WhisperSettings
     public int CpuThreads { get; set; }
     public string Language { get; set; } = "auto";
     public long MaxAudioBytes { get; set; } = 100 * 1024 * 1024;
+    public StreamingSettings Streaming { get; set; } = new();
 }

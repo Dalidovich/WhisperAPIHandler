@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Concentus;
 using Concentus.Oggfile;
 using NAudio.Wave;
@@ -53,7 +54,7 @@ public sealed class AudioDecoder
             throw new InvalidDataException("The Ogg/Opus stream contains no audio samples.");
         }
 
-        return Downsample(samples);
+        return DownsampleFrom48Khz(CollectionsMarshal.AsSpan(samples));
     }
 
     private static float[] DecodeWave(byte[] audio)
@@ -87,12 +88,12 @@ public sealed class AudioDecoder
         return output.ToArray();
     }
 
-    private static float[] Downsample(List<float> source)
+    public static float[] DownsampleFrom48Khz(ReadOnlySpan<float> source)
     {
         const int factor = 3;
         const int halfLength = 24;
         var taps = BuildFilterTaps(halfLength, 0.45 / factor);
-        var result = new float[source.Count / factor];
+        var result = new float[source.Length / factor];
         for (var i = 0; i < result.Length; i++)
         {
             var center = i * factor;
@@ -100,7 +101,7 @@ public sealed class AudioDecoder
             for (var tap = -halfLength; tap <= halfLength; tap++)
             {
                 var index = center + tap;
-                if (index >= 0 && index < source.Count)
+                if (index >= 0 && index < source.Length)
                 {
                     sum += source[index] * taps[tap + halfLength];
                 }

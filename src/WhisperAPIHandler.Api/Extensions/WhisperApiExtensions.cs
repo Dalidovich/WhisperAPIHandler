@@ -28,6 +28,7 @@ public static class WhisperApiExtensions
         services.AddSingleton<CudaRuntimeProvider>();
         services.AddSingleton<WhisperRuntime>();
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<WhisperRuntime>());
+        services.AddSingleton<StreamingTranscriptionHandler>();
     }
 
     public static void MapWhisperApi(this WebApplication app)
@@ -78,5 +79,29 @@ public static class WhisperApiExtensions
         .Produces<TranscriptionResponse>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+
+        app.Map("/api/transcriptions/stream", async (HttpContext context, StreamingTranscriptionHandler handler) =>
+        {
+            if (!context.WebSockets.IsWebSocketRequest)
+            {
+                return Results.Problem("A WebSocket upgrade request is required.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            string language;
+            try
+            {
+                language = WhisperRuntime.NormalizeLanguage(context.Request.Query["language"].FirstOrDefault() ?? settings.Language);
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            using var socket = await context.WebSockets.AcceptWebSocketAsync();
+            await handler.HandleAsync(socket, language, context.RequestAborted);
+            return Results.Empty;
+        })
+        .WithName("StreamTranscription")
+        .ExcludeFromDescription();
     }
 }

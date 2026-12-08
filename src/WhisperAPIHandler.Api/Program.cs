@@ -24,6 +24,7 @@ public class Program
         var app = builder.Build();
         app.UseSwagger();
         app.UseSwaggerUI();
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
         app.MapWhisperApi();
         await app.RunAsync();
     }
