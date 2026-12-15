@@ -1,3 +1,5 @@
+[English](README.en.md) | **Русский**
+
 <p align="center">
   <img src="docs/icon.png" alt="WhisperAPIHandler icon" width="128">
 </p>
