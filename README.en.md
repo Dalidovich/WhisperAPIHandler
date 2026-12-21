@@ -56,6 +56,44 @@ The `language` parameter is optional: `auto` (default), `ru` or `en`. The respon
 
 An unsupported or corrupted file returns HTTP 400; exceeding `MaxAudioBytes` returns HTTP 413.
 
+### Recognition with timestamps
+
+`POST /api/transcriptions/timestamps` accepts the same request as `POST /api/transcriptions` and additionally returns `segments`: phrases with start and end times in seconds from the start of the audio. Suitable for long recordings such as a full episode (~24 min, 16 kHz mono WAV ≈ 46 MB).
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:5080/api/transcriptions/timestamps?language=ru&words=true" `
+  -H "Content-Type: audio/wav" `
+  --data-binary "@episode.wav"
+```
+
+Parameters:
+
+- `language` — same as for `POST /api/transcriptions`.
+- `words` — `true` adds a `words` array with word timestamps and recognition probability to each segment; defaults to `false`, in which case the `words` field is omitted.
+- `vad` — defaults to `true`: segments that Silero VAD does not consider speech (less than 20% of their duration is speech) are removed from `segments` and `text`. This cuts whisper hallucinations on silence and music ("Subtitles by…", "Music."). Quiet lines over noise may be removed too; `vad=false` disables the filter. The `ggml-silero-v6.2.0.bin` model (~1 MB) is downloaded to `models/` on first start; if it cannot be loaded, the filter is skipped.
+
+```json
+{
+  "text": "Test recording. Unintelligible text.",
+  "language": "en",
+  "durationSeconds": 34.36,
+  "backend": "CUDA 12",
+  "segments": [
+    {
+      "start": 6.52,
+      "end": 8.64,
+      "text": "Test recording.",
+      "words": [
+        { "start": 6.52, "end": 7.24, "text": "Test", "probability": 0.62 },
+        { "start": 7.24, "end": 8.64, "text": "recording.", "probability": 0.84 }
+      ]
+    }
+  ]
+}
+```
+
+Timestamps come from whisper.cpp DTW alignment (flash attention is therefore disabled). Segments are ordered and do not overlap; words are ordered, do not overlap and stay within their segment. A word ends where the next word starts, so its end may include a pause. Long audio is processed in 120 s windows.
+
 ### Streaming recognition
 
 `ws://127.0.0.1:5080/api/transcriptions/stream?language=auto` is a WebSocket endpoint (not shown in Swagger). The `language` parameter is the same as for `POST /api/transcriptions`.

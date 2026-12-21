@@ -9,3 +9,10 @@ POST {{WhisperAPIHandler.Api_HostAddress}}/api/transcriptions?language=auto
 Content-Type: audio/ogg
 
 < ./voice.ogg
+
+###
+
+POST {{WhisperAPIHandler.Api_HostAddress}}/api/transcriptions/timestamps?language=auto&words=true
+Content-Type: audio/ogg
+
+< ./voice.ogg

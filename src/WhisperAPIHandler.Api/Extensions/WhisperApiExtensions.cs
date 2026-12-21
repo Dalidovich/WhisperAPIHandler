@@ -35,48 +35,23 @@ public static class WhisperApiExtensions
     {
         var settings = app.Services.GetRequiredService<WhisperSettings>();
         app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
-        app.MapPost("/api/transcriptions", async (HttpRequest request, AudioDecoder decoder, WhisperRuntime whisper, CancellationToken cancellationToken) =>
-        {
-            if (request.ContentLength is > 0 && request.ContentLength > settings.MaxAudioBytes)
-            {
-                return Results.Problem("Audio payload exceeds the configured size limit.", statusCode: StatusCodes.Status413PayloadTooLarge);
-            }
-
-            using var buffer = new MemoryStream();
-            var chunk = new byte[81920];
-            int read;
-            while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
-            {
-                if (buffer.Length + read > settings.MaxAudioBytes)
-                {
-                    return Results.Problem("Audio payload exceeds the configured size limit.", statusCode: StatusCodes.Status413PayloadTooLarge);
-                }
-
-                await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
-            }
-
-            if (buffer.Length == 0)
-            {
-                return Results.Problem("Audio payload is empty.", statusCode: StatusCodes.Status400BadRequest);
-            }
-
-            try
-            {
-                var samples = decoder.Decode(buffer.ToArray());
-                var language = request.Query["language"].FirstOrDefault();
-                return Results.Ok(await whisper.TranscribeAsync(samples, language, cancellationToken));
-            }
-            catch (InvalidDataException exception)
-            {
-                return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
-            }
-            catch (ArgumentException exception)
-            {
-                return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
-            }
-        })
+        app.MapPost("/api/transcriptions", (HttpRequest request, AudioDecoder decoder, WhisperRuntime whisper, CancellationToken cancellationToken) =>
+            TranscribeRequestAsync(request, decoder, settings, async samples =>
+                Results.Ok(await whisper.TranscribeAsync(samples, request.Query["language"].FirstOrDefault(), cancellationToken)), cancellationToken))
         .WithName("TranscribeAudio")
         .Produces<TranscriptionResponse>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+
+        app.MapPost("/api/transcriptions/timestamps", (HttpRequest request, AudioDecoder decoder, WhisperRuntime whisper, CancellationToken cancellationToken) =>
+            TranscribeRequestAsync(request, decoder, settings, async samples =>
+            {
+                var includeWords = ParseBooleanQuery(request.Query["words"].FirstOrDefault(), "words", defaultValue: false);
+                var useVad = ParseBooleanQuery(request.Query["vad"].FirstOrDefault(), "vad", defaultValue: true);
+                return Results.Ok(await whisper.TranscribeWithTimestampsAsync(samples, request.Query["language"].FirstOrDefault(), includeWords, useVad, cancellationToken));
+            }, cancellationToken))
+        .WithName("TranscribeAudioWithTimestamps")
+        .Produces<TimestampedTranscriptionResponse>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
@@ -103,5 +78,55 @@ public static class WhisperApiExtensions
         })
         .WithName("StreamTranscription")
         .ExcludeFromDescription();
+    }
+
+    private static async Task<IResult> TranscribeRequestAsync(HttpRequest request, AudioDecoder decoder, WhisperSettings settings, Func<float[], Task<IResult>> transcribe, CancellationToken cancellationToken)
+    {
+        if (request.ContentLength is > 0 && request.ContentLength > settings.MaxAudioBytes)
+        {
+            return Results.Problem("Audio payload exceeds the configured size limit.", statusCode: StatusCodes.Status413PayloadTooLarge);
+        }
+
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            if (buffer.Length + read > settings.MaxAudioBytes)
+            {
+                return Results.Problem("Audio payload exceeds the configured size limit.", statusCode: StatusCodes.Status413PayloadTooLarge);
+            }
+
+            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+        }
+
+        if (buffer.Length == 0)
+        {
+            return Results.Problem("Audio payload is empty.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        try
+        {
+            var samples = decoder.Decode(buffer.ToArray());
+            return await transcribe(samples);
+        }
+        catch (InvalidDataException exception)
+        {
+            return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (ArgumentException exception)
+        {
+            return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static bool ParseBooleanQuery(string? value, string name, bool defaultValue)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return defaultValue;
+        }
+
+        return bool.TryParse(value, out var parsed) ? parsed : throw new ArgumentException($"Query parameter '{name}' must be 'true' or 'false'.");
     }
 }

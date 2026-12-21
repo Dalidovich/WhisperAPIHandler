@@ -6,6 +6,7 @@ public static class PortablePaths
     public static string ExecutablePath { get; } = ResolveExecutablePath();
     public static string ModelsDirectory => Path.Combine(Root, "models");
     public static string ModelPath => Path.Combine(ModelsDirectory, "ggml-large-v3-turbo.bin");
+    public static string VadModelPath => Path.Combine(ModelsDirectory, "ggml-silero-v6.2.0.bin");
     public static string CudaDirectory => Path.Combine(Root, "runtime", "cuda");
 
     private static string ResolveRoot()
