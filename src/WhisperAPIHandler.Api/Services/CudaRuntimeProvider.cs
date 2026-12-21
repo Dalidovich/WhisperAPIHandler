@@ -9,10 +9,10 @@ namespace WhisperAPIHandler.Api.Services;
 public sealed class CudaRuntimeProvider(IHttpClientFactory httpClientFactory, ILogger<CudaRuntimeProvider> logger)
 {
     private const string RedistBaseUrl = "https://developer.download.nvidia.com/compute/cuda/redist/";
-    private const string RedistManifest = "redistrib_12.9.1.json";
+    private const string RedistManifest = "redistrib_13.5.1.json";
     private const string Platform = "windows-x86_64";
     private const string CacheMaxBytes = "4294967296";
-    private static readonly string[] RequiredFiles = ["cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll"];
+    private static readonly string[] RequiredFiles = ["cudart64_13.dll", "cublas64_13.dll", "cublasLt64_13.dll"];
     private static readonly List<nint> LoadedHandles = [];
 
     public async Task<string?> PrepareAsync(CancellationToken cancellationToken)
@@ -79,8 +79,8 @@ public sealed class CudaRuntimeProvider(IHttpClientFactory httpClientFactory, IL
         using var manifest = await JsonDocument.ParseAsync(manifestStream, cancellationToken: cancellationToken);
         var packages = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            ["cuda_cudart"] = ["cudart64_12.dll"],
-            ["libcublas"] = ["cublas64_12.dll", "cublasLt64_12.dll"]
+            ["cuda_cudart"] = ["cudart64_13.dll"],
+            ["libcublas"] = ["cublas64_13.dll", "cublasLt64_13.dll"]
         };
 
         foreach (var package in packages)

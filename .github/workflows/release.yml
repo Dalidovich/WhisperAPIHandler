@@ -34,7 +34,7 @@ jobs:
           $buildRuntimes = 'src/WhisperAPIHandler.Api/bin/Release/net9.0/win-x64/runtimes'
           $stagedRuntimes = Join-Path $publishDir 'runtimes'
           if (Test-Path $stagedRuntimes) { Remove-Item $stagedRuntimes -Recurse -Force }
-          foreach ($relative in 'win-x64', 'vulkan/win-x64', 'cuda12/win-x64') {
+          foreach ($relative in 'win-x64', 'vulkan/win-x64', 'cuda/win-x64') {
             $source = Join-Path $buildRuntimes $relative
             if (-not (Test-Path $source -PathType Container)) { throw "Whisper native runtime was not produced: $source" }
             $target = Join-Path $stagedRuntimes $relative

@@ -187,7 +187,7 @@ public sealed partial class WhisperRuntime(WhisperSettings settings, ILogger<Whi
                 return;
             }
 
-            RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cuda12, RuntimeLibrary.Cpu];
+            RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cuda, RuntimeLibrary.Cpu];
             WhisperFactory cudaFactory;
             try
             {
@@ -200,11 +200,12 @@ public sealed partial class WhisperRuntime(WhisperSettings settings, ILogger<Whi
                 return;
             }
 
-            if (RuntimeOptions.LoadedLibrary == RuntimeLibrary.Cuda12)
+            if (RuntimeOptions.LoadedLibrary == RuntimeLibrary.Cuda)
             {
                 factory = cudaFactory;
                 cpuThreads = null;
-                backend = "CUDA 12";
+                var gpuName = Nvml.GetDeviceName(0);
+                backend = string.IsNullOrEmpty(gpuName) ? "CUDA 13" : $"CUDA 13 ({gpuName})";
                 return;
             }
 
@@ -427,7 +428,7 @@ public sealed partial class WhisperRuntime(WhisperSettings settings, ILogger<Whi
         return matches.Count == 0 ? null : int.Parse(matches[^1].Groups["index"].Value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    [GeneratedRegex(@"ggml_vulkan:\s*(?<index>\d+)\s*=\s*(?<name>[^|\r\n]+?)(?:\s+\([^()|\r\n]*\))?\s*\|\s*uma:\s*(?<uma>\d+)\s*\|\s*fp16:\s*(?<fp16>\d+)")]
+    [GeneratedRegex(@"ggml_vulkan:\s*(?<index>\d+)\s*=\s*(?<name>[^|\r\n]+?)(?:\s+\([^()|\r\n]*\))?\s*\|\s*uma:\s*(?<uma>\d+)(?:\s*\|[^|\r\n]*?)*?\s*\|\s*fp16:\s*(?<fp16>\d+)")]
     private static partial Regex DevicePattern();
 
     [GeneratedRegex(@"(?:using Vulkan(?<index>\d+) backend|Vulkan(?<index>\d+) total size)")]

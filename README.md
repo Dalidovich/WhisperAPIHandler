@@ -16,7 +16,7 @@
 dotnet run --project src/WhisperAPIHandler.Api
 ```
 
-По умолчанию API слушает `http://127.0.0.1:5080`. Параметр `Whisper.Backend` в `appsettings.json` выбирает `Vulkan` (по умолчанию), `Cuda` или `Cpu`. Там же задаются `GpuName`, `CpuThreads`, `Language` и `MaxAudioBytes`; адрес сервера и порт находятся в секции `Server`. Пустой `GpuName` выбирает первую дискретную Vulkan-карту с fp16. CUDA поддерживается на Windows x64: при выборе режима необходимые runtime-библиотеки загружаются рядом с приложением, кэш CUDA также остаётся в папке приложения. На других платформах выбор CUDA приводит к откату на CPU.
+По умолчанию API слушает `http://127.0.0.1:5080`. Параметр `Whisper.Backend` в `appsettings.json` выбирает `Vulkan` (по умолчанию), `Cuda` или `Cpu`. Там же задаются `GpuName`, `CpuThreads`, `Language` и `MaxAudioBytes`; адрес сервера и порт находятся в секции `Server`. Пустой `GpuName` выбирает первую дискретную Vulkan-карту с fp16. CUDA 13 поддерживается на Windows x64 для видеокарт RTX 30xx и новее с драйвером NVIDIA 580+; при выборе режима необходимые runtime-библиотеки загружаются рядом с приложением, кэш CUDA также остаётся в папке приложения. На других платформах выбор CUDA приводит к откату на CPU.
 
 Публикация Windows x64 включает CUDA runtime Whisper и поэтому заметно крупнее; сами библиотеки NVIDIA скачиваются в `runtime/cuda` только при запуске с `Backend: Cuda`.
 
@@ -77,7 +77,7 @@ curl.exe -X POST "http://127.0.0.1:5080/api/transcriptions/timestamps?language=r
   "text": "Тестовая запись. Неразборчивый текст.",
   "language": "ru",
   "durationSeconds": 34.36,
-  "backend": "CUDA 12",
+  "backend": "CUDA 13 (NVIDIA GeForce ...)",
   "segments": [
     {
       "start": 6.52,

@@ -73,7 +73,7 @@ $buildOutputDir = Join-Path (Join-Path (Join-Path (Join-Path $projectDir 'bin') 
 $nativeRuntimeDir = Join-Path $buildOutputDir 'runtimes'
 $cpuRuntimeSource = Join-Path $nativeRuntimeDir $Runtime
 $vulkanRuntimeSource = Join-Path (Join-Path $nativeRuntimeDir 'vulkan') $Runtime
-$cudaRuntimeSource = Join-Path (Join-Path $nativeRuntimeDir 'cuda12') 'win-x64'
+$cudaRuntimeSource = Join-Path (Join-Path $nativeRuntimeDir 'cuda') 'win-x64'
 
 Write-Step "Publishing self-contained single-file app for $Runtime"
 if (Test-Path -LiteralPath $stageFullPath) {
@@ -119,7 +119,7 @@ if ($Runtime -eq 'win-x64') {
         throw "Whisper CUDA native runtime was not produced: $cudaRuntimeSource"
     }
 
-    $cudaRuntimeTarget = Join-Path (Join-Path $stagedRuntimeDir 'cuda12') 'win-x64'
+    $cudaRuntimeTarget = Join-Path (Join-Path $stagedRuntimeDir 'cuda') 'win-x64'
     New-Item -ItemType Directory -Path $cudaRuntimeTarget -Force | Out-Null
     Copy-Item -Path (Join-Path $cudaRuntimeSource '*') -Destination $cudaRuntimeTarget -Recurse -Force
 }

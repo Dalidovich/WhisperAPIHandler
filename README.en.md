@@ -16,7 +16,7 @@ The .NET 9 SDK is required for development. On first launch, the API downloads t
 dotnet run --project src/WhisperAPIHandler.Api
 ```
 
-By default, the API listens on `http://127.0.0.1:5080`. The `Whisper.Backend` setting in `appsettings.json` selects `Vulkan` (default), `Cuda` or `Cpu`. The same file defines `GpuName`, `CpuThreads`, `Language` and `MaxAudioBytes`; the server address and port are in the `Server` section. An empty `GpuName` selects the first discrete Vulkan card with fp16. CUDA is supported on Windows x64: when this mode is selected, the required runtime libraries are loaded next to the application, and the CUDA cache also stays in the application folder. On other platforms, selecting CUDA falls back to CPU.
+By default, the API listens on `http://127.0.0.1:5080`. The `Whisper.Backend` setting in `appsettings.json` selects `Vulkan` (default), `Cuda` or `Cpu`. The same file defines `GpuName`, `CpuThreads`, `Language` and `MaxAudioBytes`; the server address and port are in the `Server` section. An empty `GpuName` selects the first discrete Vulkan card with fp16. CUDA 13 is supported on Windows x64 for RTX 30xx and newer GPUs with NVIDIA driver 580+; when this mode is selected, the required runtime libraries are loaded next to the application, and the CUDA cache also stays in the application folder. On other platforms, selecting CUDA falls back to CPU.
 
 The Windows x64 publish includes the Whisper CUDA runtime and is therefore noticeably larger; the NVIDIA libraries themselves are downloaded to `runtime/cuda` only when running with `Backend: Cuda`.
 
@@ -77,7 +77,7 @@ Parameters:
   "text": "Test recording. Unintelligible text.",
   "language": "en",
   "durationSeconds": 34.36,
-  "backend": "CUDA 12",
+  "backend": "CUDA 13 (NVIDIA GeForce ...)",
   "segments": [
     {
       "start": 6.52,
