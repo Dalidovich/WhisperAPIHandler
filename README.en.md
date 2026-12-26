@@ -31,6 +31,32 @@ The script creates a self-contained single-file publish in `publish/<RID>`. By d
 
 The output folder contains a single application executable and `runtimes/` with native CPU/Vulkan libraries, and for Windows x64 also CUDA. Native libraries are not extracted to temporary directories. The script preserves `appsettings.json` and the already downloaded model between builds. The model is loaded next to the application on first launch.
 
+## Authorization
+
+The `Server.AuthorizeToken` setting in `appsettings.json` defines the access token; changes take effect after a restart. An empty string (default) disables authorization. Any non-empty value, even a single space, makes the token mandatory for every request, including `/health`, `/swagger` and WebSocket. Without a valid token the server responds with HTTP 401.
+
+```json
+"Server": {
+  "BindAddress": "127.0.0.1",
+  "Port": 5080,
+  "AuthorizeToken": "my-secret-token"
+}
+```
+
+The token can also be set at launch with the `--Server:AuthorizeToken=my-secret-token` argument or the `WHISPERAPI_Server__AuthorizeToken` environment variable.
+
+Ways to pass the token:
+
+- the `Authorization: Bearer my-secret-token` header: the primary option, also for WebSocket;
+- the `?access_token=my-secret-token` parameter: for clients that cannot set headers, such as browser WebSockets. A token in the URL may end up in history and proxy logs;
+- HTTP Basic, with the token as the password and any user name. The browser asks for them when you open `/swagger`.
+
+```powershell
+curl.exe -H "Authorization: Bearer my-secret-token" "http://127.0.0.1:5080/health"
+```
+
+The service uses unencrypted HTTP, so the token is sent in plain text. For access from an untrusted network, put an HTTPS proxy in front of the service.
+
 ## API
 
 `GET /health` returns `{"status":"ready"}` after the model has loaded.

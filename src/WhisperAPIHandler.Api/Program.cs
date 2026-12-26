@@ -1,6 +1,7 @@
 using WhisperAPIHandler.Api.Extensions;
 using WhisperAPIHandler.Api.Configuration;
 using WhisperAPIHandler.Api.App;
+using WhisperAPIHandler.Api.Security;
 
 namespace WhisperAPIHandler.Api;
 
@@ -22,6 +23,11 @@ public class Program
         builder.WebHost.UseUrls($"http://{serverSettings.BindAddress}:{serverSettings.Port}");
 
         var app = builder.Build();
+        if (!string.IsNullOrEmpty(serverSettings.AuthorizeToken))
+        {
+            app.UseMiddleware<TokenAuthorizationMiddleware>(serverSettings.AuthorizeToken);
+        }
+
         app.UseSwagger();
         app.UseSwaggerUI();
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
